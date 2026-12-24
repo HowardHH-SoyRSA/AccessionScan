@@ -1,0 +1,8 @@
+{
+  "modelVersion": "5.0.0",
+  "name": "accessionscan",
+  "version": "1.0.0",
+  "description": "Offline accession lookup and label review",
+  "dependencies": {},
+  "devDependencies": {}
+}

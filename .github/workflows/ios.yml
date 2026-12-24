@@ -1,0 +1,38 @@
+name: iPhone build and offline reader
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - 'harmonyos/entry/src/main/resources/rawfile/index.html'
+      - '.github/workflows/ios.yml'
+permissions:
+  contents: read
+jobs:
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile the iPhone app without signing
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcodebuild -quiet -project ios/AccessionScan.xcodeproj -scheme AccessionScan \
+            -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/AccessionScan.app Payload/
+          cmp harmonyos/entry/src/main/resources/rawfile/index.html Payload/AccessionScan.app/index.html
+          ditto -c -k --keepParent Payload AccessionScan-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AccessionScan-iPhone-unsigned
+          path: AccessionScan-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+      - name: Test the bundled model and catalogue on the iOS Simulator
+        run: bash ios/check-simulator.sh
